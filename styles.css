@@ -123,11 +123,16 @@ main {
 .card.revealed .front { font-size: 18px; color: var(--muted); }
 
 .back {
+  display: none;
   font-size: 26px;
   font-weight: 600;
   line-height: 1.35;
   color: var(--accent);
   word-break: break-word;
+}
+
+.card.revealed .back {
+  display: block;
 }
 
 .btn {
