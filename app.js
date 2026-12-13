@@ -186,11 +186,11 @@ function render() {
   document.getElementById('bar').style.width = (idx / total * 100) + '%';
   document.getElementById('counter').textContent = (total - idx) + ' left';
 
-  document.getElementById('front').textContent = card.front;
-  document.getElementById('back').textContent = card.back;
+  document.getElementById('front').textContent = card.back;
+  document.getElementById('back').textContent = card.front;
   const tr = document.getElementById('transcription');
   tr.textContent = card.transcription || '';
-  tr.style.display = (settings.showTranscription && card.transcription) ? '' : 'none';
+  tr.style.display = 'none';
 
   document.getElementById('card').classList.remove('revealed');
   document.getElementById('flip').classList.remove('hidden');
@@ -206,6 +206,13 @@ function reveal() {
   document.getElementById('card').classList.add('revealed');
   document.getElementById('flip').classList.add('hidden');
   document.getElementById('actions').classList.remove('hidden');
+  updateTranscription();
+}
+
+function updateTranscription() {
+  const tr = document.getElementById('transcription');
+  const has = tr.textContent && tr.textContent.trim() !== '';
+  tr.style.display = (revealed && settings.showTranscription && has) ? '' : 'none';
 }
 
 function grade(g) {
@@ -278,7 +285,7 @@ function bindEvents() {
   document.getElementById('toggleTranscription').addEventListener('change', e => {
     settings.showTranscription = e.target.checked;
     saveJSON(SETTINGS_KEY, settings);
-    if (!revealed && idx < queue.length) render();
+    if (idx < queue.length) updateTranscription();
   });
   document.getElementById('studyAgain').addEventListener('click', startSession);
   document.getElementById('reset').addEventListener('click', () => {
