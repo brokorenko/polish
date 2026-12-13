@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Polish — spaced repetition</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Polish</h1>
+    <div class="subtitle" id="dueCount"></div>
+  </header>
+
+  <main>
+    <div class="progress-row">
+      <span id="progress"></span>
+      <span id="counter"></span>
+    </div>
+    <div class="progress-track"><div class="progress-bar" id="bar"></div></div>
+
+    <section id="app" class="hidden">
+      <div class="card" id="card">
+        <div class="front" id="front"></div>
+        <div class="transcription" id="transcription"></div>
+        <div class="divider"></div>
+        <div class="back" id="back"></div>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="flip">Show answer</button>
+
+      <div class="actions hidden" id="actions">
+        <button class="btn btn-again" data-grade="again">Again</button>
+        <button class="btn btn-good" data-grade="good">Good</button>
+        <button class="btn btn-easy" data-grade="easy">Easy</button>
+      </div>
+    </section>
+
+    <section id="done" class="message hidden">
+      <h2>All done for now</h2>
+      <p>Reviewed <strong id="doneReviewed">0</strong> cards this session.</p>
+      <p><span id="doneNext">0</span> cards are scheduled for later.</p>
+      <button class="btn btn-primary" id="studyAgain">Study again</button>
+    </section>
+  </main>
+
+  <footer>
+    <label class="setting">
+      <input type="checkbox" id="toggleTranscription" />
+      Show transcription
+    </label>
+    <button class="link-btn" id="reset">Reset progress</button>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
