@@ -10,7 +10,9 @@ const AGAIN_DELAY = 10 * 60 * 1000;
 
 let cards = [];
 let state = {};
-let settings = { showTranscription: false };
+let settings = { showTranscription: false, topic: '' };
+let topics = [];
+let selectedTopic = '';
 let queue = [];
 let idx = 0;
 let revealed = false;
@@ -21,7 +23,7 @@ document.addEventListener('DOMContentLoaded', init);
 async function init() {
   bindEvents();
   state = loadJSON(STORAGE_KEY) || {};
-  settings = Object.assign({ showTranscription: false }, loadJSON(SETTINGS_KEY) || {});
+  settings = Object.assign({ showTranscription: false, topic: '' }, loadJSON(SETTINGS_KEY) || {});
   syncSettingsUI();
 
   try {
@@ -37,6 +39,10 @@ async function init() {
     return;
   }
 
+  topics = buildTopics(cards);
+  selectedTopic = settings.topic || '';
+  if (!topics.includes(selectedTopic)) selectedTopic = '';
+  populateTopicSelect();
   startSession();
 }
 
@@ -64,22 +70,23 @@ function parseCards(text) {
   if (rows.length === 0) return cards;
 
   const header = rows[0].map(h => clean(h).toLowerCase());
-  const named = ['front', 'word', 'polish', 'question', 'transcription', 'pronunciation', 'back', 'translation', 'russian', 'answer'];
+  const named = ['front', 'word', 'polish', 'question', 'transcription', 'pronunciation', 'back', 'translation', 'russian', 'answer', 'topic', 'category'];
   const hasHeader = header.some(h => named.includes(h));
 
-  let fi, ti, bi, start;
+  let fi, ti, bi, topi, start;
 
   if (hasHeader) {
     fi = firstIndex(header, ['front', 'word', 'polish', 'question'], 0);
     ti = firstIndex(header, ['transcription', 'pronunciation'], -1);
     bi = firstIndex(header, ['back', 'translation', 'russian', 'answer'], 1);
+    topi = firstIndex(header, ['topic', 'category'], -1);
     start = 1;
   } else {
     const colCount = rows.reduce((m, r) => Math.max(m, r.length), 0);
     if (colCount <= 3) {
-      fi = 0; ti = 1; bi = 2;
+      fi = 0; ti = 1; bi = 2; topi = -1;
     } else {
-      fi = 1; ti = 2; bi = colCount - 1;
+      fi = 1; ti = 2; bi = colCount - 1; topi = 0;
     }
     start = 0;
   }
@@ -96,7 +103,8 @@ function parseCards(text) {
         if (extra) trans = trans ? trans + ' ' + extra : extra;
       }
     }
-    cards.push({ front, transcription: trans, back });
+    const topic = topi >= 0 ? clean(r[topi]) : '';
+    cards.push({ topic, front, transcription: trans, back });
   }
   return cards;
 }
@@ -153,11 +161,41 @@ function parseCSV(text, delim) {
   return rows.filter(r => r.some(x => clean(x) !== ''));
 }
 
+function activeCards() {
+  if (!selectedTopic) return cards;
+  return cards.filter(c => c.topic === selectedTopic);
+}
+
+function buildTopics(list) {
+  const out = [];
+  for (const c of list) {
+    const t = (c.topic || '').trim();
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out.sort((a, b) => a.localeCompare(b));
+}
+
+function populateTopicSelect() {
+  const sel = document.getElementById('topicSelect');
+  sel.innerHTML = '';
+  const all = document.createElement('option');
+  all.value = '';
+  all.textContent = 'All';
+  sel.appendChild(all);
+  for (const t of topics) {
+    const o = document.createElement('option');
+    o.value = t;
+    o.textContent = t;
+    sel.appendChild(o);
+  }
+  sel.value = selectedTopic;
+}
+
 function startSession() {
   const now = Date.now();
   const due = [];
   const fresh = [];
-  for (const c of cards) {
+  for (const c of activeCards()) {
     const s = state[c.front];
     if (!s) fresh.push(c);
     else if (s.due <= now) due.push(c);
@@ -167,7 +205,8 @@ function startSession() {
   idx = 0;
   revealed = false;
   reviewedToday = 0;
-  document.getElementById('dueCount').textContent = queue.length + ' cards due today';
+  const label = selectedTopic ? selectedTopic + ' · ' : '';
+  document.getElementById('dueCount').textContent = label + queue.length + ' cards due today';
   render();
 }
 
@@ -256,7 +295,7 @@ function renderDone(app, done) {
   app.classList.add('hidden');
   done.classList.remove('hidden');
   document.getElementById('doneReviewed').textContent = reviewedToday;
-  const nextDue = cards.filter(c => {
+  const nextDue = activeCards().filter(c => {
     const s = state[c.front];
     return s && s.due > Date.now();
   }).length;
@@ -286,6 +325,12 @@ function bindEvents() {
     settings.showTranscription = e.target.checked;
     saveJSON(SETTINGS_KEY, settings);
     if (idx < queue.length) updateTranscription();
+  });
+  document.getElementById('topicSelect').addEventListener('change', e => {
+    selectedTopic = e.target.value;
+    settings.topic = selectedTopic;
+    saveJSON(SETTINGS_KEY, settings);
+    startSession();
   });
   document.getElementById('studyAgain').addEventListener('click', startSession);
   document.getElementById('reset').addEventListener('click', () => {
